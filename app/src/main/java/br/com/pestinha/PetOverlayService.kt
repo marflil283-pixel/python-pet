@@ -21,15 +21,30 @@ class PetOverlayService : Service() {
     private var pausedWalk = false
     private val walkHandler = Handler(Looper.getMainLooper())
     internal val prefs by lazy { getSharedPreferences("python_pet", MODE_PRIVATE) }
+    internal val brain by lazy { PetBrain(this) }
+    private var hungerToastAt = 0L
+    private val lifeTick = object : Runnable {
+        override fun run() {
+            brain.tick()
+            val now = System.currentTimeMillis()
+            if (brain.hunger < 20f && !brain.sleeping && now - hungerToastAt > 180000L) {
+                hungerToastAt = now
+                Toast.makeText(this@PetOverlayService, petName() + ": tô com fome!! 🍖", Toast.LENGTH_SHORT).show()
+            }
+            walkHandler.postDelayed(this, 5000)
+        }
+    }
+    private fun petName(): String = prefs.getString("name", "Python") ?: "Python"
     private val wander = object : Runnable {
         override fun run() {
             val view = pet
             val params = petParams
-            if (view != null && params != null && !pausedWalk && menu == null && game == null && chat == null) {
+            if (view != null && params != null && !pausedWalk && !brain.sleeping && menu == null && game == null && chat == null) {
                 val maxX = (resources.displayMetrics.widthPixels - params.width).coerceAtLeast(0)
                 if (px <= 0) direction = 1
                 if (px >= maxX) direction = -1
-                px = (px + direction * dp(2)).coerceIn(0, maxX)
+                val step = if (brain.hunger < 25f || brain.energy < 25f) 1 else 2
+                px = (px + direction * dp(step)).coerceIn(0, maxX)
                 if (Random.nextInt(24) == 0) direction *= -1
                 params.x = px
                 try { wm.updateViewLayout(view, params) } catch (_: Exception) {}
@@ -44,6 +59,7 @@ class PetOverlayService : Service() {
         createChannel()
         startForeground(7, notification())
         walkHandler.postDelayed(wander, 700)
+        walkHandler.postDelayed(lifeTick, 2000)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -88,9 +104,9 @@ class PetOverlayService : Service() {
     internal fun showMenu() {
         closeMenu()
         val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); setBackgroundColor(Color.rgb(27, 32, 46)) }
-        val options = listOf("Python", "💬  Conversar", "🔎  Pesquisar", "🎱  Jogar sinuca", "👁  Analisar tela (próxima etapa)", "✕  Fechar pet")
+        val options = listOf(petName() + ": " + brain.describe(), "💬  Conversar", "🔎  Pesquisar", "🎱  Jogar sinuca", "🍖  Dar comida", "🤗  Fazer carinho", "😴  Dormir / acordar", "👁  Analisar tela (próxima etapa)", "✕  Fechar pet")
         options.forEachIndexed { index, label ->
-            val row = TextView(this).apply { text = label; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(10), dp(10), dp(10), dp(10)) }
+            val row = TextView(this).apply { text = label; textSize = 15f; maxWidth = dp(250); setTextColor(Color.WHITE); setPadding(dp(10), dp(10), dp(10), dp(10)) }
             wrap.addView(row)
             row.setOnClickListener {
                 closeMenu()
@@ -98,8 +114,11 @@ class PetOverlayService : Service() {
                     1 -> showChat(false)
                     2 -> showChat(true)
                     3 -> showGame()
-                    4 -> Toast.makeText(this, "Essa função fica para uma próxima etapa", Toast.LENGTH_SHORT).show()
-                    5 -> { removePet(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+                    4 -> { brain.feed(); Toast.makeText(this, petName() + ": nham nham! 🍖", Toast.LENGTH_SHORT).show() }
+                    5 -> { brain.pet(); Toast.makeText(this, petName() + ": hihi, carinho! 💕", Toast.LENGTH_SHORT).show() }
+                    6 -> { brain.toggleSleep(); Toast.makeText(this, if (brain.sleeping) "Zzz..." else "Acordei!", Toast.LENGTH_SHORT).show() }
+                    7 -> Toast.makeText(this, "Essa função fica para uma próxima etapa", Toast.LENGTH_SHORT).show()
+                    8 -> { removePet(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
                 }
             }
         }
@@ -147,7 +166,7 @@ class PetOverlayService : Service() {
 
     internal fun closeGame() {
         game?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-        game = null; pausedWalk = false; showPet()
+        game = null; pausedWalk = false; brain.play(); showPet()
     }
 
     private fun createChannel() {
