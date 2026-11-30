@@ -6,7 +6,32 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object GeminiClient {
-    private const val MODEL = "gemini-flash-latest"
+    private val MODELS = listOf("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest")
+
+    private fun call(key: String, model: String, body: JSONObject): Pair<Int, String> {
+        val conn = URL("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent").openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.connectTimeout = 15000
+        conn.readTimeout = 45000
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("x-goog-api-key", key)
+        conn.doOutput = true
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val raw = stream?.bufferedReader()?.use { it.readText() } ?: ""
+        return Pair(code, raw)
+    }
+
+    private fun extract(raw: String): String? {
+        return try {
+            val parts = JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: return null
+            val sb = StringBuilder()
+            for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text", ""))
+            val t = sb.toString().replace("**", "").trim()
+            if (t.isEmpty()) null else t
+        } catch (e: Exception) { null }
+    }
 
     fun ask(key: String, name: String, history: List<Pair<String, String>>, search: Boolean): String {
         val persona = "Você é " + name + ", um amigo que mora na tela do celular do usuário. Você parece uma TV antiga de terno e gravata vermelha, com olhos e boca na tela. " +
@@ -19,28 +44,28 @@ object GeminiClient {
             contents.put(JSONObject().put("role", h.first).put("parts", JSONArray().put(part)))
         }
         val system = JSONObject().put("parts", JSONArray().put(JSONObject().put("text", persona)))
-        val body = JSONObject().put("contents", contents).put("systemInstruction", system)
-        if (search) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
 
-        val conn = URL("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent").openConnection() as HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.connectTimeout = 15000
-        conn.readTimeout = 45000
-        conn.setRequestProperty("Content-Type", "application/json")
-        conn.setRequestProperty("x-goog-api-key", key)
-        conn.doOutput = true
-        conn.outputStream.use { it.write(body.toString().toByteArray()) }
-        val code = conn.responseCode
-        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-        val raw = stream?.bufferedReader()?.use { it.readText() } ?: ""
-        val json = try { JSONObject(raw) } catch (e: Exception) { return "Erro " + code }
-        if (code !in 200..299) {
-            return "Erro " + code + ": " + (json.optJSONObject("error")?.optString("message", "") ?: "")
+        val attempts = mutableListOf<Pair<String, Boolean>>()
+        if (search) { for (m in MODELS) attempts.add(Pair(m, true)) }
+        for (m in MODELS) attempts.add(Pair(m, false))
+
+        var lastCode = 0
+        var lastMsg = ""
+        for (a in attempts) {
+            val body = JSONObject().put("contents", contents).put("systemInstruction", system)
+            if (a.second) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
+            val res = try { call(key, a.first, body) } catch (e: Exception) { Pair(-1, "") }
+            if (res.first in 200..299) {
+                val text = extract(res.second)
+                if (text != null) return text
+                continue
+            }
+            lastCode = res.first
+            lastMsg = try { JSONObject(res.second).optJSONObject("error")?.optString("message", "") ?: "" } catch (e: Exception) { "" }
+            if (res.first == 400 || res.first == 401 || res.first == 403) {
+                return "Erro " + res.first + ": " + lastMsg
+            }
         }
-        val parts = json.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
-            ?: return "Fiquei sem palavras. Tenta de novo?"
-        val sb = StringBuilder()
-        for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text", ""))
-        return sb.toString().replace("**", "").trim()
+        return "Erro " + lastCode + ": o Google está ocupado ou o limite grátis acabou. Espera um minutinho e tenta de novo. " + lastMsg.take(120)
     }
 }
