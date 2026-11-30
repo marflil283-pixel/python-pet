@@ -7,6 +7,7 @@ import java.net.URL
 
 object GeminiClient {
     private val MODELS = listOf("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest")
+    private const val HORDE = "https://aihorde.net/api/v2/generate/text/"
 
     private fun call(key: String, model: String, body: JSONObject): Pair<Int, String> {
         val conn = URL("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent").openConnection() as HttpURLConnection
@@ -31,6 +32,48 @@ object GeminiClient {
             val t = sb.toString().replace("**", "").trim()
             if (t.isEmpty()) null else t
         } catch (e: Exception) { null }
+    }
+
+    private fun horde(name: String, persona: String, history: List<Pair<String, String>>): String? {
+        val sb = StringBuilder(persona).append("\n\n")
+        for (h in history) {
+            if (h.first == "user") sb.append("Você: ") else sb.append(name).append(": ")
+            sb.append(h.second).append("\n")
+        }
+        sb.append(name).append(":")
+        val stop = JSONArray().put("\nVocê:").put("\n" + name + ":")
+        val params = JSONObject().put("max_length", 100).put("max_context_length", 1500).put("stop_sequence", stop)
+        val body = JSONObject().put("prompt", sb.toString()).put("params", params)
+
+        val conn = URL(HORDE + "async").openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.connectTimeout = 15000
+        conn.readTimeout = 30000
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("apikey", "0000000000")
+        conn.setRequestProperty("Client-Agent", "python-pet:1:amigo")
+        conn.doOutput = true
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        val code = conn.responseCode
+        if (code !in 200..299) return null
+        val id = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optString("id", "")
+        if (id.isEmpty()) return null
+
+        for (i in 0 until 40) {
+            Thread.sleep(3000)
+            val c = URL(HORDE + "status/" + id).openConnection() as HttpURLConnection
+            c.connectTimeout = 15000
+            c.readTimeout = 20000
+            c.setRequestProperty("Client-Agent", "python-pet:1:amigo")
+            if (c.responseCode !in 200..299) continue
+            val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+            if (j.optBoolean("done", false)) {
+                val g = j.optJSONArray("generations")?.optJSONObject(0)?.optString("text", "") ?: ""
+                val t = g.replace("**", "").trim()
+                return if (t.isEmpty()) null else t
+            }
+        }
+        return null
     }
 
     fun ask(key: String, name: String, history: List<Pair<String, String>>, search: Boolean): String {
@@ -66,6 +109,8 @@ object GeminiClient {
                 return "Erro " + res.first + ": " + lastMsg
             }
         }
-        return "Erro " + lastCode + ": o Google está ocupado ou o limite grátis acabou. Espera um minutinho e tenta de novo. " + lastMsg.take(120)
+        val backup = try { horde(name, persona, history) } catch (e: Exception) { null }
+        if (backup != null) return backup
+        return "Erro " + lastCode + ": o Google e o plano B estão ocupados. Espera um minutinho e tenta de novo."
     }
 }
