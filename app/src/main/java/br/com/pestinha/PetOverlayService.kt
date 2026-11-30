@@ -13,6 +13,7 @@ class PetOverlayService : Service() {
     private var pet: PetView? = null
     private var menu: View? = null
     internal var game: PoolGameView? = null
+    private var chat: ChatView? = null
     private var petParams: WindowManager.LayoutParams? = null
     internal var px = 40
     internal var py = 180
@@ -24,7 +25,7 @@ class PetOverlayService : Service() {
         override fun run() {
             val view = pet
             val params = petParams
-            if (view != null && params != null && !pausedWalk && menu == null && game == null) {
+            if (view != null && params != null && !pausedWalk && menu == null && game == null && chat == null) {
                 val maxX = (resources.displayMetrics.widthPixels - params.width).coerceAtLeast(0)
                 if (px <= 0) direction = 1
                 if (px >= maxX) direction = -1
@@ -78,6 +79,8 @@ class PetOverlayService : Service() {
 
     private fun removePet() {
         closeMenu()
+        chat?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        chat = null
         pet?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         pet = null; petParams = null
     }
@@ -85,17 +88,19 @@ class PetOverlayService : Service() {
     internal fun showMenu() {
         closeMenu()
         val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); setBackgroundColor(Color.rgb(27, 32, 46)) }
-        val options = listOf("Python", "🎱  Jogar sinuca", "🔎  Pesquisa (próxima etapa)", "👁  Analisar tela (próxima etapa)", "✕  Fechar pet")
+        val options = listOf("Python", "💬  Conversar", "🔎  Pesquisar", "🎱  Jogar sinuca", "👁  Analisar tela (próxima etapa)", "✕  Fechar pet")
         options.forEachIndexed { index, label ->
             val row = TextView(this).apply { text = label; textSize = 15f; setTextColor(Color.WHITE); setPadding(dp(10), dp(10), dp(10), dp(10)) }
             wrap.addView(row)
             row.setOnClickListener {
+                closeMenu()
                 when (index) {
-                    1 -> { closeMenu(); showGame() }
-                    4 -> { removePet(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
-                    2, 3 -> Toast.makeText(this, "Essa função fica para uma próxima etapa", Toast.LENGTH_SHORT).show()
+                    1 -> showChat(false)
+                    2 -> showChat(true)
+                    3 -> showGame()
+                    4 -> Toast.makeText(this, "Essa função fica para uma próxima etapa", Toast.LENGTH_SHORT).show()
+                    5 -> { removePet(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
                 }
-                if (index != 4 && index != 1) closeMenu()
             }
         }
         val p = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
@@ -106,10 +111,31 @@ class PetOverlayService : Service() {
 
     private fun closeMenu() { menu?.let { try { wm.removeView(it) } catch (_: Exception) {} }; menu = null }
 
-    private fun showGame() {
+    private fun hidePetForOverlay() {
         pausedWalk = true
         pet?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         pet = null; petParams = null
+    }
+
+    private fun showChat(search: Boolean) {
+        hidePetForOverlay()
+        val view = ChatView(this, search)
+        chat = view
+        val height = resources.displayMetrics.heightPixels / 2
+        val params = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, height,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            android.graphics.PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN }
+        try { wm.addView(view, params) }
+        catch (_: Exception) { chat = null; pausedWalk = false; showPet(); Toast.makeText(this, "Não consegui abrir o papo. Confira a permissão de sobreposição.", Toast.LENGTH_LONG).show() }
+    }
+
+    internal fun closeChat() {
+        chat?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        chat = null; pausedWalk = false; showPet()
+    }
+
+    private fun showGame() {
+        hidePetForOverlay()
         val view = PoolGameView(this)
         game = view
         val params = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
