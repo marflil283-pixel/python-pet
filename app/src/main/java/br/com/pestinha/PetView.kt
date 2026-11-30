@@ -19,7 +19,8 @@ class PetView(private val svc: PetOverlayService) : View(svc) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val scale = width.toFloat() / dp(150); canvas.save(); canvas.scale(scale, scale)
+                val scale = width.toFloat() / dp(150f); canvas.save(); canvas.scale(scale, scale)
+                
         val now=System.currentTimeMillis(); val bob=if(longPress)0f else (sin(now/450.0)*2.3).toFloat(); canvas.translate(0f,bob)
         paint.style=Paint.Style.FILL;paint.color=0x5530DDE8;canvas.drawOval(RectF(38f,139f,112f,148f),paint)
         paint.color=Color.rgb(24,27,37); canvas.drawRoundRect(RectF(53f,111f,67f,138f),5f,5f,paint);canvas.drawRoundRect(RectF(83f,111f,97f,138f),5f,5f,paint)
