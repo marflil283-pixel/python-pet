@@ -94,7 +94,12 @@ class ChatView(private val svc: PetOverlayService, private val search: Boolean) 
         val mark = text.length
         append(petName() + " está pensando...")
         val name = petName()
-        val snapshot = history.toList()
+                val state = svc.brain.describe()
+        val snapshot = history.toMutableList()
+        val lastIdx = snapshot.size - 1
+        snapshot[lastIdx] = Pair("user", msg + "\n\n(Nota secreta: seu estado interno agora é: " + state + ". Deixe isso influenciar seu humor e o jeito de falar, sem citar esta nota.)")
+        svc.brain.talk()
+        
         Thread {
             val answer = try {
                 GeminiClient.ask(key, name, snapshot, search)
