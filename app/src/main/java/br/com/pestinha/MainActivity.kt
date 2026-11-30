@@ -57,4 +57,26 @@ class MainActivity : Activity() {
         })
         val permission = button("Permitir sobre outros apps") {
             if (Settings.canDrawOverlays(this)) Toast.makeText(this, "A permissão já está liberada", Toast.LENGTH_SHORT).show()
-            else startAct
+            else startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+        val start = button("Mostrar / atualizar o Python") {
+            saveAndUpdate()
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Libere a permissão de sobreposição primeiro", Toast.LENGTH_LONG).show()
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            } else {
+                val i = Intent(this, PetOverlayService::class.java).setAction(PetOverlayService.ACTION_SHOW)
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+            }
+        }
+        val stop = button("Esconder o Python") { startService(Intent(this, PetOverlayService::class.java).setAction(PetOverlayService.ACTION_HIDE)) }
+        listOf(title, desc, nameInput, save, sizeLabel, seek, permission, start, stop).forEach { root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, if (it is Button) dp(50) else ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (it is Button) topMargin = dp(10) }) }
+        setContentView(root)
+    }
+
+    private fun button(label: String, action: () -> Unit) = Button(this).apply { text = label; isAllCaps = false; textSize = 15f; setOnClickListener { action() } }
+    private fun saveAndUpdate() { prefs.edit().putString("name", nameInput.text.toString().trim().ifBlank { "Python" }).apply(); sendUpdate() }
+    private fun sendUpdate() { startService(Intent(this, PetOverlayService::class.java).setAction(PetOverlayService.ACTION_UPDATE)) }
+    private fun updateSizeLabel() { sizeLabel.text = "Tamanho: ${((size * 100).toInt())}%" }
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}
