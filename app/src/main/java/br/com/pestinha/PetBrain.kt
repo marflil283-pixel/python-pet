@@ -86,14 +86,7 @@ class PetBrain(ctx: Context) {
         return if ((hunger + joy + love + energy) / 4f > 55f) 0 else 3
     }
 
-    fun icon(): String {
-        if (sleeping) return "💤"
-        if (hunger < 25f) return "🍖"
-        if (love < 20f) return "💔"
-        if (joy < 20f) return "🥱"
-        if (love > 75f) return "❤"
-        return ""
-    }
+    
 
     fun describe(): String {
         val p = mutableListOf<String>()
