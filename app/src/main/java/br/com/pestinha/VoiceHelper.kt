@@ -84,7 +84,8 @@ class VoiceHelper(private val svc: PetOverlayService) {
         snap[last] = Pair("user", msg + "\n\n(Nota secreta: seu estado interno agora é: " + svc.brain.describe() + ". Isto é uma conversa falada: responda em 1 ou 2 frases curtas, sem emoji, sem símbolos, sem citar esta nota.)")
         svc.brain.talk()
         Thread {
-            val a = try { GeminiClient.ask(key, name, snap, false) } catch (e: Exception) { "Erro de conexão" }
+            val a = try { GeminiClient.askFast(key, name, snap) } catch (e: Exception) { "Erro de conexão" }
+            
             ui.post {
                 if (a.startsWith("Erro")) {
                     history.removeAt(history.size - 1)
