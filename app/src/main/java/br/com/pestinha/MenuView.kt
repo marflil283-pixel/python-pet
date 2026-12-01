@@ -74,6 +74,7 @@ class MenuView(private val svc: PetOverlayService, private val onPick: (Int) -> 
             Triple(Icons.FOOD, "Comida", false),
             Triple(Icons.HEART, "Carinho", false),
             Triple(Icons.SLEEP, "Dormir", false),
+            Triple(Icons.MIC, "Voz", false),
             Triple(Icons.EYE, "Tela", true),
             Triple(Icons.POWER, "Fechar pet", false)
         )
