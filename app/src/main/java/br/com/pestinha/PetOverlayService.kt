@@ -130,32 +130,6 @@ class PetOverlayService : Service() {
 
     private fun closeMenu() { menu?.let { try { wm.removeView(it) } catch (_: Exception) {} }; menu = null }
     
-        closeMenu()
-        val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); setBackgroundColor(Color.rgb(27, 32, 46)) }
-        val options = listOf(petName() + ": " + brain.describe(), "💬  Conversar", "🔎  Pesquisar", "🎱  Jogar sinuca", "🍖  Dar comida", "🤗  Fazer carinho", "😴  Dormir / acordar", "👁  Analisar tela (próxima etapa)", "✕  Fechar pet")
-        options.forEachIndexed { index, label ->
-            val row = TextView(this).apply { text = label; textSize = 15f; maxWidth = dp(250); setTextColor(Color.WHITE); setPadding(dp(10), dp(10), dp(10), dp(10)) }
-            wrap.addView(row)
-            row.setOnClickListener {
-                closeMenu()
-                when (index) {
-                    1 -> showChat(false)
-                    2 -> showChat(true)
-                    3 -> showGame()
-                    4 -> { brain.feed(); Toast.makeText(this, petName() + ": nham nham! 🍖", Toast.LENGTH_SHORT).show() }
-                    5 -> { brain.pet(); Toast.makeText(this, petName() + ": hihi, carinho! 💕", Toast.LENGTH_SHORT).show() }
-                    6 -> { brain.toggleSleep(); Toast.makeText(this, if (brain.sleeping) "Zzz..." else "Acordei!", Toast.LENGTH_SHORT).show() }
-                    7 -> Toast.makeText(this, "Essa função fica para uma próxima etapa", Toast.LENGTH_SHORT).show()
-                    8 -> { removePet(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
-                }
-            }
-        }
-        val p = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            android.graphics.PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = (px + dp(75)).coerceAtMost(resources.displayMetrics.widthPixels - dp(220)); y = py.coerceAtLeast(dp(30)) }
-        try { wm.addView(wrap, p); menu = wrap } catch (_: Exception) { menu = null }
-    }
-
     private fun closeMenu() { menu?.let { try { wm.removeView(it) } catch (_: Exception) {} }; menu = null }
 
     private fun hidePetForOverlay() {
