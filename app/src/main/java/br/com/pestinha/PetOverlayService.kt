@@ -22,6 +22,7 @@ class PetOverlayService : Service() {
     private val walkHandler = Handler(Looper.getMainLooper())
     internal val prefs by lazy { getSharedPreferences("python_pet", MODE_PRIVATE) }
     internal val brain by lazy { PetBrain(this) }
+    internal val voice by lazy { VoiceHelper(this) }
     private var hungerToastAt = 0L
     private val lifeTick = object : Runnable {
         override fun run() {
@@ -123,6 +124,7 @@ class PetOverlayService : Service() {
             Icons.FOOD -> { brain.feed(); Toast.makeText(this, petName() + ": nham nham!", Toast.LENGTH_SHORT).show() }
             Icons.HEART -> { brain.pet(); Toast.makeText(this, petName() + ": hihi, carinho!", Toast.LENGTH_SHORT).show() }
             Icons.SLEEP -> { brain.toggleSleep(); Toast.makeText(this, if (brain.sleeping) "Zzz..." else "Acordei!", Toast.LENGTH_SHORT).show() }
+            Icons.MIC -> voice.listen()
             Icons.EYE -> Toast.makeText(this, "Essa função fica para uma próxima etapa", Toast.LENGTH_SHORT).show()
             Icons.POWER -> { removePet(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
         }
