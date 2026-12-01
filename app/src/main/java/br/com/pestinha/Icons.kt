@@ -81,6 +81,12 @@ object Icons {
                 c.drawLine(cx - r * 0.6f, cy - r * 0.6f, cx + r * 0.6f, cy + r * 0.6f, p)
                 c.drawLine(cx + r * 0.6f, cy - r * 0.6f, cx - r * 0.6f, cy + r * 0.6f, p)
             }
+            MIC -> {
+                c.drawRoundRect(RectF(cx - r * 0.3f, cy - r * 0.9f, cx + r * 0.3f, cy + r * 0.2f), r * 0.3f, r * 0.3f, p)
+                c.drawArc(RectF(cx - r * 0.65f, cy - r * 0.5f, cx + r * 0.65f, cy + r * 0.6f), 0f, 180f, false, p)
+                c.drawLine(cx, cy + r * 0.6f, cx, cy + r * 0.95f, p)
+                c.drawLine(cx - r * 0.35f, cy + r * 0.95f, cx + r * 0.35f, cy + r * 0.95f, p)
+            }
             POWER -> {
                 c.drawArc(RectF(cx - r * 0.8f, cy - r * 0.7f, cx + r * 0.8f, cy + r * 0.9f), -60f, 300f, false, p)
                 c.drawLine(cx, cy - r * 0.9f, cx, cy - r * 0.1f, p)
