@@ -130,7 +130,7 @@ class PetOverlayService : Service() {
 
     private fun closeMenu() { menu?.let { try { wm.removeView(it) } catch (_: Exception) {} }; menu = null }
     
-    private fun closeMenu() { menu?.let { try { wm.removeView(it) } catch (_: Exception) {} }; menu = null }
+
 
     private fun hidePetForOverlay() {
         pausedWalk = true
