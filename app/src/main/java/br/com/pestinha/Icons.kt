@@ -15,7 +15,8 @@ object Icons {
     const val EYE = 6
     const val CLOSE = 7
     const val POWER = 8
-
+    const val MIC = 9
+    
     fun draw(c: Canvas, kind: Int, cx: Float, cy: Float, s: Float, color: Int) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.color = color
