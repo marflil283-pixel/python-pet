@@ -97,4 +97,73 @@ class PetView(private val svc: PetOverlayService) : View(svc) {
             line(canvas, 44f, 46f, 66f, 46f); line(canvas, 84f, 46f, 106f, 46f)
         } else if (mood == 5) {
             paint.style = Paint.Style.FILL
-            can
+                        canvas.drawCircle(55f, 43f, 12f, paint); canvas.drawCircle(95f, 43f, 12f, paint)
+            paint.color = Color.WHITE
+            canvas.drawCircle(51f, 38f, 3.5f, paint); canvas.drawCircle(91f, 38f, 3.5f, paint)
+        } else {
+            paint.style = Paint.Style.FILL
+            canvas.drawRoundRect(eyeL, 11f, 11f, paint); canvas.drawRoundRect(eyeR, 11f, 11f, paint)
+            paint.color = Color.WHITE
+            canvas.drawCircle(eyeL.left + 7f, eyeL.top + 8f, 3.4f, paint)
+            canvas.drawCircle(eyeR.left + 7f, eyeR.top + 8f, 3.4f, paint)
+            paint.style = Paint.Style.STROKE; paint.color = blue
+            if (mood == 1) { line(canvas, 44f, 30f, 64f, 23f); line(canvas, 86f, 23f, 106f, 30f) }
+            if (mood == 2) { line(canvas, 44f, 22f, 66f, 33f); line(canvas, 84f, 33f, 106f, 22f) }
+        }
+
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 3f; paint.color = blue
+        val mouth = Path()
+        when (mood) {
+            1 -> { mouth.moveTo(55f, 78f); mouth.quadTo(75f, 65f, 95f, 78f) }
+            2 -> { mouth.moveTo(48f, 72f); for (i in 0 until 7) { mouth.lineTo(52f + i * 8f, if (i % 2 == 0) 66f else 77f) }; mouth.lineTo(106f, 72f) }
+            3 -> { mouth.moveTo(58f, 72f); mouth.lineTo(88f, 72f); mouth.lineTo(94f, 67f) }
+            4 -> { mouth.moveTo(66f, 72f); mouth.lineTo(84f, 72f) }
+            5 -> { mouth.addCircle(75f, 72f, 6f, Path.Direction.CW) }
+            else -> {
+                mouth.moveTo(46f, 70f); mouth.lineTo(58f, 70f); mouth.lineTo(63f, 63f); mouth.lineTo(68f, 77f)
+                mouth.lineTo(74f, 66f); mouth.lineTo(79f, 71f); mouth.lineTo(86f, 71f); mouth.lineTo(91f, 64f)
+                mouth.lineTo(95f, 76f); mouth.lineTo(100f, 70f); mouth.lineTo(106f, 70f)
+            }
+        }
+        canvas.drawPath(mouth, paint)
+
+        paint.style = Paint.Style.FILL; paint.color = statusColor()
+        canvas.drawCircle(124f, 11f, 6.5f, paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.8f; paint.color = Color.WHITE
+        canvas.drawCircle(124f, 11f, 6.5f, paint)
+
+        paint.style = Paint.Style.FILL; paint.color = Color.WHITE
+        paint.textSize = 12f; paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        paint.textAlign = Paint.Align.CENTER
+        canvas.drawText(svc.prefs.getString("name", "Python") ?: "Python", 75f, 148f, paint)
+        paint.textAlign = Paint.Align.LEFT
+        canvas.restore()
+        postInvalidateDelayed(70)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val lp = (layoutParams as? WindowManager.LayoutParams) ?: return true
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.rawX; downY = event.rawY; startX = lp.x; startY = lp.y; moved = false; longPress = false
+                handlerLocal.postDelayed({ if (!moved) { longPress = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); svc.showMenu() } }, 550)
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (abs(event.rawX - downX) > dp(8f) || abs(event.rawY - downY) > dp(8f)) { moved = true; handlerLocal.removeCallbacksAndMessages(null) }
+                if (moved) {
+                    lp.x = startX + (event.rawX - downX).toInt(); lp.y = startY + (event.rawY - downY).toInt()
+                    svc.px = lp.x; svc.py = lp.y
+                    try { svc.wm.updateViewLayout(this, lp) } catch (_: Exception) {}
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (event.action == MotionEvent.ACTION_UP && !moved && !longPress) svc.brain.pet()
+                handlerLocal.removeCallbacksAndMessages(null); longPress = false; invalidate(); return true
+            }
+        }
+        return true
+    }
+}
+
