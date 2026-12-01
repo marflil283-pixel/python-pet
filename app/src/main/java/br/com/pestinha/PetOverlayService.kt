@@ -34,7 +34,7 @@ class PetOverlayService : Service() {
             walkHandler.postDelayed(this, 5000)
         }
     }
-    private fun petName(): String = prefs.getString("name", "Python") ?: "Python"
+    internal fun petName(): String = prefs.getString("name", "Python") ?: "Python"
     private val wander = object : Runnable {
         override fun run() {
             val view = pet
@@ -101,7 +101,35 @@ class PetOverlayService : Service() {
         pet = null; petParams = null
     }
 
-    internal fun showMenu() {
+        internal fun showMenu() {
+        closeMenu()
+        val view = MenuView(this) { kind -> onMenuPick(kind) }
+        val p = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            android.graphics.PixelFormat.TRANSLUCENT).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = (px + dp(60)).coerceAtMost(resources.displayMetrics.widthPixels - dp(290)).coerceAtLeast(0)
+            y = py.coerceAtLeast(dp(30))
+        }
+        try { wm.addView(view, p); menu = view } catch (_: Exception) { menu = null }
+    }
+
+    private fun onMenuPick(kind: Int) {
+        closeMenu()
+        when (kind) {
+            Icons.CHAT -> showChat(false)
+            Icons.SEARCH -> showChat(true)
+            Icons.POOL -> showGame()
+            Icons.FOOD -> { brain.feed(); Toast.makeText(this, petName() + ": nham nham!", Toast.LENGTH_SHORT).show() }
+            Icons.HEART -> { brain.pet(); Toast.makeText(this, petName() + ": hihi, carinho!", Toast.LENGTH_SHORT).show() }
+            Icons.SLEEP -> { brain.toggleSleep(); Toast.makeText(this, if (brain.sleeping) "Zzz..." else "Acordei!", Toast.LENGTH_SHORT).show() }
+            Icons.EYE -> Toast.makeText(this, "Essa função fica para uma próxima etapa", Toast.LENGTH_SHORT).show()
+            Icons.POWER -> { removePet(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+        }
+    }
+
+    private fun closeMenu() { menu?.let { try { wm.removeView(it) } catch (_: Exception) {} }; menu = null }
+    
         closeMenu()
         val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); setBackgroundColor(Color.rgb(27, 32, 46)) }
         val options = listOf(petName() + ": " + brain.describe(), "💬  Conversar", "🔎  Pesquisar", "🎱  Jogar sinuca", "🍖  Dar comida", "🤗  Fazer carinho", "😴  Dormir / acordar", "👁  Analisar tela (próxima etapa)", "✕  Fechar pet")
