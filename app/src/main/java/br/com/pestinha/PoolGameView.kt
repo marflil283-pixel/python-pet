@@ -98,7 +98,7 @@ class PoolGameView(private val svc: PetOverlayService) : View(svc) {
             if (b.y < bt+radius) { b.y=bt+radius; b.vy=abs(b.vy)*.78f }
             if (b.y > bb-radius) { b.y=bb-radius; b.vy=-abs(b.vy)*.78f }
             for (hole in pocketPoints()) if (hypot(b.x-hole.first,b.y-hole.second)<radius*1.5f) {
-                if (b !== balls.first()) { b.active=false; if (playerTurn) score++; message=if(playerTurn) "Boa! Python ficou impressionado 😄" else "O Python encaçapou! Sua vez 😏" }
+                if (b !== balls.first()) { b.active=false; if (playerTurn) score++; message=if(playerTurn) "Boa! Python ficou impressionado " else "O Python encaçapou! Sua vez " }
                 else { b.x=bl+(br-bl)*.23f; b.y=(bt+bb)/2f; b.vx=0f; b.vy=0f; message="A branca caiu! Sem ponto desta vez." }
             }
         }
@@ -131,7 +131,7 @@ class PoolGameView(private val svc: PetOverlayService) : View(svc) {
         if (cue==null || target==null) { resetBalls(); playerTurn=true; message="Vamos de novo! Sua vez."; invalidate(); return }
         val dx=target.x-cue.x; val dy=target.y-cue.y; val len=hypot(dx,dy).coerceAtLeast(1f)
         cue.vx=dx/len*dp(13).toFloat(); cue.vy=(dy/len + Random.nextFloat()*.22f-.11f)*dp(13).toFloat()
-        message="Python: agora olha essa tacada! 🎱"; invalidate()
+        message="Python: agora olha essa tacada! "; invalidate()
         postDelayed({ if (svc.game===this) { playerTurn=true; message="Sua vez! Puxe da branca e solte."; invalidate() } }, 1900)
     }
 
