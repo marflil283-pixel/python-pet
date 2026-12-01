@@ -113,4 +113,31 @@ object GeminiClient {
         if (backup != null) return backup
         return "Erro " + lastCode + ": o Google e o plano B estão ocupados. Espera um minutinho e tenta de novo."
     }
+        fun askFast(key: String, name: String, history: List<Pair<String, String>>): String {
+        val contents = JSONArray()
+        for (h in history.takeLast(4)) {
+            val part = JSONObject().put("text", h.second)
+            contents.put(JSONObject().put("role", h.first).put("parts", JSONArray().put(part)))
+        }
+        val persona = "Você é " + name + ", amigo do usuário. Fale em português do Brasil, informal e natural. " +
+            "Responda como numa conversa falada, em uma ou duas frases curtas. Sem emoji, lista ou markdown."
+        val system = JSONObject().put("parts", JSONArray().put(JSONObject().put("text", persona)))
+        val body = JSONObject().put("contents", contents)
+            .put("systemInstruction", system)
+            .put("generationConfig", JSONObject().put("maxOutputTokens", 120))
+        val conn = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent")
+            .openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.connectTimeout = 7000
+        conn.readTimeout = 14000
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("x-goog-api-key", key)
+        conn.doOutput = true
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val raw = stream?.bufferedReader()?.use { it.readText() } ?: ""
+        return if (code in 200..299) extract(raw) ?: "Não consegui pensar numa resposta." else "Erro: o Gemini está ocupado. Tenta de novo."
+        }
+        
 }
