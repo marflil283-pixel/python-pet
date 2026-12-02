@@ -1,5 +1,6 @@
 package br.com.pestinha
 
+import android.speech.tts.TextToSpeech
 import android.app.*
 import android.content.Intent
 import android.content.pm.ServiceInfo
