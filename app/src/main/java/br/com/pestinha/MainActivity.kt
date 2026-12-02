@@ -108,7 +108,8 @@ class MainActivity : Activity() {
             }
         }
         val stop = button("Esconder o Python") { startService(Intent(this, PetOverlayService::class.java).setAction(PetOverlayService.ACTION_HIDE)) }
-        listOf(title, desc, nameInput, save, sizeLabel, seek, permission, start, stop).forEach { root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, if (it is Button) dp(50) else ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (it is Button) topMargin = dp(10) }) }
+        listOf(title, desc, nameInput, save, sizeLabel, seek, voiceRateLabel, rateSeek, voicePitchLabel, pitchSeek, permission, start, stop).forEach { root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, if (it is Button) dp(50) else ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (it is Button) topMargin = dp(10) }) }
+        
         setContentView(root)
     }
 
