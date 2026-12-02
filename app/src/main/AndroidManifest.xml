@@ -24,6 +24,8 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
                 <activity android:name=".ScreenAnalysisActivity" android:exported="false" />
         
+                <activity android:name=".ScreenAnalysisActivity" android:exported="false" />
+        
         <service android:name=".PetOverlayService" android:exported="false" android:stopWithTask="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.foregroundServiceType" android:value="specialUse" />
