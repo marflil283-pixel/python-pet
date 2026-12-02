@@ -92,7 +92,7 @@ class ScreenCaptureService : Service() {
             }
             main.post {
                 Toast.makeText(this, "Análise pronta. O Python vai falar a resposta.", Toast.LENGTH_LONG).show()
-                          speaker = TextToSpeech(this) { status ->
+                speaker = TextToSpeech(this) { status ->
                     if (status == TextToSpeech.SUCCESS) {
                         val tts = speaker
                         tts?.language = java.util.Locale.forLanguageTag("pt-BR")
@@ -107,20 +107,9 @@ class ScreenCaptureService : Service() {
                     } else {
                         stopSelf(startId)
                     }
-                          }
-                          
-                        main.postDelayed({
-                            speaker?.shutdown()
-                            speaker = null
-                            stopSelf(startId)
-                        }, 25000)
-                    } else {
-                        stopSelf(startId)
-                    }
-                                }
-                                
-                
+                }
             }
+            
         }.start()
     }
 
