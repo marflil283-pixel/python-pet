@@ -24,6 +24,9 @@ class MainActivity : Activity() {
     private lateinit var nameInput: EditText
     private lateinit var sizeLabel: TextView
     private var size = 1f
+        private lateinit var voiceRateLabel: TextView
+    private lateinit var voicePitchLabel: TextView
+    
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
