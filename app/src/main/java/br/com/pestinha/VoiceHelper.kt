@@ -34,7 +34,12 @@ class VoiceHelper(private val svc: PetOverlayService) {
 
     fun speak(t: String) {
         val clean = t.replace("*", "").replace("#", "")
-        if (ttsReady) tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "py")
+                if (ttsReady) {
+            tts?.setSpeechRate(svc.prefs.getFloat("voice_rate", 1f))
+            tts?.setPitch(svc.prefs.getFloat("voice_pitch", 0.8f))
+            tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "py")
+                }
+                
     }
 
     fun listen() {
