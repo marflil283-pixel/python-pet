@@ -59,6 +59,40 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
+                voiceRateLabel = TextView(this).apply { setTextColor(0xFFFFFFFF.toInt()); textSize = 16f; setPadding(0, dp(14), 0, 0) }
+        val rateSeek = SeekBar(this).apply {
+            max = 90
+            progress = ((prefs.getFloat("voice_rate", 1f) - .7f) * 100).toInt().coerceIn(0, 90)
+        }
+        fun updateRate(value: Float) { voiceRateLabel.text = "Velocidade da voz: " + (value * 100).toInt() + "%" }
+        updateRate(.7f + rateSeek.progress / 100f)
+        rateSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                val value = .7f + progress / 100f
+                updateRate(value)
+                if (fromUser) prefs.edit().putFloat("voice_rate", value).apply()
+            }
+            override fun onStartTrackingTouch(sb: SeekBar?) {}
+            override fun onStopTrackingTouch(sb: SeekBar?) {}
+        })
+
+        voicePitchLabel = TextView(this).apply { setTextColor(0xFFFFFFFF.toInt()); textSize = 16f; setPadding(0, dp(10), 0, 0) }
+        val pitchSeek = SeekBar(this).apply {
+            max = 80
+            progress = ((prefs.getFloat("voice_pitch", .8f) - .6f) * 100).toInt().coerceIn(0, 80)
+        }
+        fun updatePitch(value: Float) { voicePitchLabel.text = "Tom da voz: " + (value * 100).toInt() + "%" }
+        updatePitch(.6f + pitchSeek.progress / 100f)
+        pitchSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                val value = .6f + progress / 100f
+                updatePitch(value)
+                if (fromUser) prefs.edit().putFloat("voice_pitch", value).apply()
+            }
+            override fun onStartTrackingTouch(sb: SeekBar?) {}
+            override fun onStopTrackingTouch(sb: SeekBar?) {}
+        })
+        
         val permission = button("Permitir sobre outros apps") {
             if (Settings.canDrawOverlays(this)) Toast.makeText(this, "A permissão já está liberada", Toast.LENGTH_SHORT).show()
             else startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
