@@ -125,7 +125,8 @@ class PetOverlayService : Service() {
             Icons.HEART -> { brain.pet(); Toast.makeText(this, petName() + ": hihi, carinho!", Toast.LENGTH_SHORT).show() }
             Icons.SLEEP -> { brain.toggleSleep(); Toast.makeText(this, if (brain.sleeping) "Zzz..." else "Acordei!", Toast.LENGTH_SHORT).show() }
             Icons.MIC -> voice.listen()
-            Icons.EYE -> Toast.makeText(this, "Essa função fica para uma próxima etapa", Toast.LENGTH_SHORT).show()
+            Icons.EYE -> startActivity(Intent(this, ScreenAnalysisActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            
             Icons.POWER -> { removePet(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
         }
     }
