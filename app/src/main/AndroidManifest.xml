@@ -26,5 +26,10 @@
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.foregroundServiceType" android:value="specialUse" />
         </service>
+        <service
+            android:name=".ScreenCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+        
     </application>
 </manifest>
