@@ -90,9 +90,14 @@ class ScreenCaptureService : Service() {
             }
             main.post {
                 Toast.makeText(this, "Análise pronta. O Python vai falar a resposta.", Toast.LENGTH_LONG).show()
-                val voice = VoiceHelper(this)
-                voice.speak(result)
-                main.postDelayed({ stopSelf(startId) }, 30000)
+                val speaker = TextToSpeech(this) { status ->
+                    if (status == TextToSpeech.SUCCESS) {
+                        speakerSetup(speaker, result, startId)
+                    } else {
+                        stopSelf(startId)
+                    }
+                }
+                
             }
         }.start()
     }
