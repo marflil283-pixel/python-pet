@@ -92,13 +92,23 @@ class ScreenCaptureService : Service() {
             }
             main.post {
                 Toast.makeText(this, "Análise pronta. O Python vai falar a resposta.", Toast.LENGTH_LONG).show()
-                val speaker = TextToSpeech(this) { status ->
+                                speaker = TextToSpeech(this) { status ->
                     if (status == TextToSpeech.SUCCESS) {
-                        speakerSetup(speaker, result, startId)
+                        val tts = speaker
+                        tts?.language = java.util.Locale.forLanguageTag("pt-BR")
+                        tts?.setSpeechRate(getSharedPreferences("python_pet", MODE_PRIVATE).getFloat("voice_rate", 1f))
+                        tts?.setPitch(getSharedPreferences("python_pet", MODE_PRIVATE).getFloat("voice_pitch", 0.8f))
+                        tts?.speak(result, TextToSpeech.QUEUE_FLUSH, null, "screen_result")
+                        main.postDelayed({
+                            speaker?.shutdown()
+                            speaker = null
+                            stopSelf(startId)
+                        }, 25000)
                     } else {
                         stopSelf(startId)
                     }
-                }
+                                }
+                                
                 
             }
         }.start()
