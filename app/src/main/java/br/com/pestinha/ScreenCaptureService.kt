@@ -22,6 +22,8 @@ class ScreenCaptureService : Service() {
     private var reader: ImageReader? = null
     private var display: VirtualDisplay? = null
     private var captured = false
+        private var speaker: TextToSpeech? = null
+    
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         val code = i?.getIntExtra("resultCode", 0) ?: 0
